@@ -39,12 +39,37 @@ bot = NayoaBot(
 
 
 # OWNER-ONLY CHECK, EXCEPT VOUCH COMMANDS
+
 @bot.check
 async def global_owner_check(ctx):
-    if ctx.command and ctx.command.name in ("vouch", "vouches"):
+    if ctx.command is None:
         return True
 
-    return ctx.author.id == OWNER_ID
+    name = ctx.command.name
+
+    # Public commands
+    if name in (
+        "vouch", "vouches",
+        "ping", "hello", "help",
+        "serverinfo",
+        "8ball", "coinflip", "dice",
+        "choose", "ship", "rate",
+        "joke", "fact", "rps",
+        "reverse", "mock", "hug",
+        "highfive", "hack", "compliment",
+        "fortune", "meme", "roast"
+    ):
+        return True
+
+    # Only main owner can manage co-owners
+    if name in ("addowner", "removeowner"):
+        return ctx.author.id == OWNER_ID
+
+    # Main owner and co-owners
+    return ctx.author.id in getattr(
+        bot, "owner_ids", {OWNER_ID}
+    )
+
 
 
 @bot.event
