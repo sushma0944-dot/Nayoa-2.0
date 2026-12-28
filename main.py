@@ -9,8 +9,9 @@ intents = discord.Intents.default()
 intents.message_content = True
 
 
-class NayoaBot(commands.Bot):
-    async def setup_hook(self):
+class NayoaBot(commands.Bot):    
+    async def 
+    setup_hook(self):
         extensions = [
             "tickets",
             "moderation",
