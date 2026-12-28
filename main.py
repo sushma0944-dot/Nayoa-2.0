@@ -29,7 +29,7 @@ EXTENSIONS = [
     "vouch",
     "dm",
     "afk",
-    "website_api
+    "website_api"
     
 ]
 
