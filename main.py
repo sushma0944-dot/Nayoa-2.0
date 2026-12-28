@@ -8,41 +8,70 @@ OWNER_ID = 1504060916575113307
 intents = discord.Intents.default()
 intents.message_content = True
 
-bot = commands.Bot(
-    command_prefix="!",
+
+class NayoaBot(commands.Bot):
+    async def setup_hook(self):
+        await self.load_extension("tickets")
+        await self.load_extension("moderation")
+
+
+bot = NayoaBot(
+    command_prefix=commands.when_mentioned_or("!", "$"),
     intents=intents,
     help_command=None
 )
+
 
 @bot.event
 async def on_ready():
     print(f"NAYOA 2.0 online as {bot.user}")
 
+
 @bot.command()
 async def ping(ctx):
-    await ctx.send(f"Pong! {round(bot.latency * 1000)}ms 🥀")
+    await ctx.send(f"🏓 Pong! {round(bot.latency * 1000)}ms 🥀")
+
 
 @bot.command()
 async def hello(ctx):
-    await ctx.send(f"Hello {ctx.author.mention}!")
+    await ctx.send(f"Hello {ctx.author.mention}! 🥀")
+
 
 @bot.command()
 async def help(ctx):
     embed = discord.Embed(
         title="🥀 NAYOA 2.0",
-        description=(
-            "Hi! This is NAYOA 2.0, a Discord bot. 🥀\n\n"
-            "If you need any help, contact @scriptwr159 "
-            "or contact Bunniy."
-        ),
+        description="Your all-in-one Discord bot.",
         color=discord.Color.blurple()
     )
 
     embed.add_field(
         name="⚙️ General",
         value="`!ping` - Check latency\n"
-              "`!hello` - Say hello\n"
-              "`!dm @user message` - Owner-only DM",
+              "`!hello` - Say hello",
+        inline=False
+    )
+
+    embed.add_field(
+        name="🎫 Tickets",
+        value="`$create` - Create a ticket\n"
+              "`$claim` - Claim a ticket\n"
+              "`$close` - Close a ticket",
+        inline=False
+    )
+
+    embed.add_field(
+        name="🛡️ Moderation",
+        value="`$kick @user` - Kick member\n"
+              "`$ban @user` - Ban member\n"
+              "`$unban USER_ID` - Unban member\n"
+              "`$timeout @user minutes` - Timeout\n"
+              "`$untimeout @user` - Remove timeout\n"
+              "`$warn @user reason` - Warn member\n"
+              "`$warnings @user` - View warnings\n"
+              "`$clear number` - Clear messages\n"
+              "`$lock` - Lock channel\n"
+              "`$unlock` - Unlock channel",
         inline=False
     )
 
@@ -50,13 +79,11 @@ async def help(ctx):
     await ctx.send(embed=embed)
 
 
-
 @bot.command()
 @commands.cooldown(1, 10, commands.BucketType.user)
 async def dm(ctx, member: discord.Member, *, message: str):
-
     if ctx.author.id != OWNER_ID:
-        return await ctx.send("❌ You are not authorized to use this command.")
+        return await ctx.send("❌ You are not authorized.")
 
     embed = discord.Embed(
         title="📩 Message from NAYOA 2.0",
@@ -69,16 +96,28 @@ async def dm(ctx, member: discord.Member, *, message: str):
     try:
         await member.send(embed=embed)
         await ctx.send(f"✅ Embed DM sent to {member.display_name}!")
-
     except discord.Forbidden:
-        await ctx.send("❌ Cannot DM this member.")
-
+        await ctx.send("❌ This member cannot receive DMs.")
     except discord.HTTPException:
         await ctx.send("❌ Message could not be delivered.")
 
 
+@bot.event
+async def on_command_error(ctx, error):
+    if isinstance(error, commands.MissingPermissions):
+        await ctx.send("❌ You don't have permission to use this command.")
+    elif isinstance(error, commands.MissingRequiredArgument):
+        await ctx.send("❌ Missing argument. Check `!help`.")
+    elif isinstance(error, commands.MemberNotFound):
+        await ctx.send("❌ Member not found.")
+    elif isinstance(error, commands.CommandOnCooldown):
+        await ctx.send(f"⏳ Try again in {error.retry_after:.1f} seconds.")
+    elif isinstance(error, commands.CommandNotFound):
+        return
+    else:
+        print(f"Command error: {error}")
+        await ctx.send("❌ Something went wrong.")
+
 
 bot.run(os.environ["DISCORD_TOKEN"])
-
- 
 
