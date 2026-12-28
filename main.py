@@ -21,13 +21,13 @@ bot = commands.Bot(
 
 # =========================
 # EXTENSIONS
-# =========================
-
+# ======================== # 
 EXTENSIONS = [
     "tickets",
     "moderation",
     "owner_request",
-    "vouch"
+    "vouch",
+    "dm"
 ]
 
 
