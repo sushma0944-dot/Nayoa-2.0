@@ -85,7 +85,7 @@ class Vouch(commands.Cog):
                     inline=False
                 )
 
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, delete_after=15)
 
 
 async def setup(bot):
