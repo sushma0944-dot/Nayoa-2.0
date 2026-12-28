@@ -119,5 +119,5 @@ async def on_command_error(ctx, error):
         await ctx.send("❌ Something went wrong.")
 
 
-bot.run(os.environ["DISCORD_TOKEN"])
+bot.run(os.environ["DISCORD_TOKEN"]
 
