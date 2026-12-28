@@ -29,6 +29,7 @@ EXTENSIONS = [
     "vouch",
     "dm",
     "afk"
+    
 ]
 
 
