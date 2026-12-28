@@ -27,9 +27,9 @@ async def hello(ctx):
 @bot.command()
 async def help(ctx):
     embed = discord.Embed(
-        title="🥀 NAYOA 2.0",
+        title=" NAYOA 2.0",
         description=(
-            "Hi! This is NAYOA 2.0, a Discord bot. 🥀\n\n"
+            "Hi! This is NAYOA 2.0, a Discord bot. \n\n"
             "If you need any help, contact @scriptwr159 "
             "or contact Bunniy."
         ),
