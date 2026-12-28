@@ -50,6 +50,7 @@ async def help(ctx):
     await ctx.send(embed=embed)
 
 
+
 @bot.command()
 @commands.cooldown(1, 10, commands.BucketType.user)
 async def dm(ctx, member: discord.Member, *, message: str):
@@ -57,17 +58,24 @@ async def dm(ctx, member: discord.Member, *, message: str):
     if ctx.author.id != OWNER_ID:
         return await ctx.send("❌ You are not authorized to use this command.")
 
+    embed = discord.Embed(
+        title="📩 Message from NAYOA 2.0",
+        description=message,
+        color=discord.Color.blurple()
+    )
+
+    embed.set_footer(text="NAYOA 2.0 • Official Message")
+
     try:
-        await member.send(
-            f"📩 **Message from NAYOA 2.0**\n\n{message}"
-        )
-        await ctx.send(f"✅ DM sent to {member.display_name}!")
+        await member.send(embed=embed)
+        await ctx.send(f"✅ Embed DM sent to {member.display_name}!")
 
     except discord.Forbidden:
-        await ctx.send("❌ This member cannot receive DMs from the bot.")
+        await ctx.send("❌ Cannot DM this member.")
 
     except discord.HTTPException:
         await ctx.send("❌ Message could not be delivered.")
+
 
 
 bot.run(os.environ["DISCORD_TOKEN"])
