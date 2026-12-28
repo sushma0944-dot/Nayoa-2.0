@@ -15,6 +15,7 @@ class NayoaBot(commands.Bot):
         await self.load_extension("moderation")
         await self.load_extension("owner_request")
         await self.load_extension("vouch")
+        await self.load_extension("coowners")
 
 
 bot = NayoaBot(
