@@ -26,7 +26,7 @@ class NayoaBot(commands.Bot):
                 await self.load_extension(extension)
                 print(f"Loaded: {extension}")
             except Exception as e:
-                print(f"ERROR loading {extension}: {e}")
+                print(f"ERROR loading {extension}: {e}"
 
     
 
