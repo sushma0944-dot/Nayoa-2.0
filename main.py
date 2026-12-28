@@ -5,6 +5,7 @@ import os
 
 OWNER_ID = 1504060916575113307
 
+
 intents = discord.Intents.default()
 intents.message_content = True
 
@@ -14,7 +15,7 @@ class NayoaBot(commands.Bot):
         await self.load_extension("tickets")
         await self.load_extension("moderation")
         await self.load_extension("owner_request")
-        await self.load_extension("owner_request")
+
 
 bot = NayoaBot(
     command_prefix=commands.when_mentioned_or("!", "$"),
@@ -23,26 +24,40 @@ bot = NayoaBot(
 )
 
 
+# OWNER ONLY CHECK
+@bot.check
+async def global_owner_check(ctx):
+    return ctx.author.id == OWNER_ID
+
+
+# BOT ONLINE
 @bot.event
 async def on_ready():
     print(f"NAYOA 2.0 online as {bot.user}")
 
 
+# PING
 @bot.command()
 async def ping(ctx):
-    await ctx.send(f"🏓 Pong! {round(bot.latency * 1000)}ms 🥀")
+    await ctx.send(
+        f"🏓 Pong! {round(bot.latency * 1000)}ms 🥀"
+    )
 
 
+# HELLO
 @bot.command()
 async def hello(ctx):
-    await ctx.send(f"Hello {ctx.author.mention}! 🥀")
+    await ctx.send(
+        f"Hello {ctx.author.mention}! 🥀"
+    )
 
 
+# HELP
 @bot.command()
 async def help(ctx):
     embed = discord.Embed(
         title="🥀 NAYOA 2.0",
-        description="Your all-in-one Discord bot.",
+        description="Owner-only bot control panel.",
         color=discord.Color.blurple()
     )
 
@@ -55,9 +70,9 @@ async def help(ctx):
 
     embed.add_field(
         name="🎫 Tickets",
-        value="`$create` - Create a ticket\n"
-              "`$claim` - Claim a ticket\n"
-              "`$close` - Close a ticket",
+        value="`$create` - Create ticket\n"
+              "`$claim` - Claim ticket\n"
+              "`$close` - Close ticket",
         inline=False
     )
 
@@ -76,15 +91,15 @@ async def help(ctx):
         inline=False
     )
 
-    embed.set_footer(text="NAYOA 2.0")
+    embed.set_footer(text="NAYOA 2.0 • Owner Only")
+
     await ctx.send(embed=embed)
 
 
+# OWNER DM COMMAND
 @bot.command()
 @commands.cooldown(1, 10, commands.BucketType.user)
 async def dm(ctx, member: discord.Member, *, message: str):
-    if ctx.author.id != OWNER_ID:
-        return await ctx.send("❌ You are not authorized.")
 
     embed = discord.Embed(
         title="📩 Message from NAYOA 2.0",
@@ -96,29 +111,55 @@ async def dm(ctx, member: discord.Member, *, message: str):
 
     try:
         await member.send(embed=embed)
-        await ctx.send(f"✅ Embed DM sent to {member.display_name}!")
+        await ctx.send(
+            f"✅ Embed DM sent to {member.display_name}!"
+        )
+
     except discord.Forbidden:
-        await ctx.send("❌ This member cannot receive DMs.")
+        await ctx.send(
+            "❌ This member cannot receive DMs."
+        )
+
     except discord.HTTPException:
-        await ctx.send("❌ Message could not be delivered.")
+        await ctx.send(
+            "❌ Message could not be delivered."
+        )
 
 
+# COMMAND ERROR HANDLER
 @bot.event
 async def on_command_error(ctx, error):
-    if isinstance(error, commands.MissingPermissions):
-        await ctx.send("❌ You don't have permission to use this command.")
+
+    if isinstance(error, commands.CheckFailure):
+        await ctx.send(
+            "🔒 Owner only! You cannot use NAYOA commands."
+        )
+
     elif isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send("❌ Missing argument. Check `!help`.")
+        await ctx.send(
+            "❌ Missing argument. Check `!help`."
+        )
+
     elif isinstance(error, commands.MemberNotFound):
-        await ctx.send("❌ Member not found.")
+        await ctx.send(
+            "❌ Member not found."
+        )
+
     elif isinstance(error, commands.CommandOnCooldown):
-        await ctx.send(f"⏳ Try again in {error.retry_after:.1f} seconds.")
+        await ctx.send(
+            f"⏳ Try again in {error.retry_after:.1f} seconds."
+        )
+
     elif isinstance(error, commands.CommandNotFound):
         return
+
     else:
         print(f"Command error: {error}")
-        await ctx.send("❌ Something went wrong.")
+        await ctx.send(
+            "❌ Something went wrong."
+        )
 
 
-bot.run(os.environ["DISCORD_TOKEN"]
+# START BOT
+bot.run(os.environ["DISCORD_TOKEN"])
 
