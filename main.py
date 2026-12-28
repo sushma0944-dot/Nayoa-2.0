@@ -14,6 +14,7 @@ class NayoaBot(commands.Bot):
         await self.load_extension("tickets")
         await self.load_extension("moderation")
         await self.load_extension("owner_request")
+        await self.load_extension("owner_request")
 
 bot = NayoaBot(
     command_prefix=commands.when_mentioned_or("!", "$"),
