@@ -1,17 +1,27 @@
 
+import os
 import discord
 from discord.ext import commands
-import os
+
+# ==============================
+# NAYOA 2.0 CONFIG
+# ==============================
 
 OWNER_ID = 1504060916575113307
 
 intents = discord.Intents.default()
 intents.message_content = True
+intents.members = True
 
+
+# ==============================
+# BOT CLASS
+# ==============================
 
 class NayoaBot(commands.Bot):
+
     async def setup_hook(self):
-        for extension in [
+        extensions = [
             "tickets",
             "moderation",
             "owner_request",
@@ -19,13 +29,14 @@ class NayoaBot(commands.Bot):
             "coowners",
             "fun",
             "roast"
-        ]:
+        ]
+
+        for extension in extensions:
             try:
                 await self.load_extension(extension)
                 print(f"Loaded: {extension}")
             except Exception as e:
-                print(f"Failed: {extension}: {e}")
-    
+                print(f"Failed to load {extension}: {e}")
 
 
 bot = NayoaBot(
@@ -35,162 +46,181 @@ bot = NayoaBot(
 )
 
 
-# OWNER-ONLY CHECK, EXCEPT VOUCH COMMANDS
+# ==============================
+# PUBLIC COMMANDS
+# ==============================
 
-@bot.check
-async def global_owner_check(ctx):
-    if ctx.command is None:
-        return True
-
-    name = ctx.command.name
-
-    # Public commands
-    if name in (
-        "vouch", "vouches",
-        "ping", "hello", "help",
-        "serverinfo",
-        "8ball", "coinflip", "dice",
-        "choose", "ship", "rate",
-        "joke", "fact", "rps",
-        "reverse", "mock", "hug",
-        "highfive", "hack", "compliment",
-        "fortune", "meme", "roast"
-    ):
-        return True
-
-    # Only main owner can manage co-owners
-    if name in ("addowner", "removeowner"):
-        return ctx.author.id == OWNER_ID
-
-    # Main owner and co-owners
-    return ctx.author.id in getattr(
-        bot, "owner_ids", {OWNER_ID}
-    )
-
-
-
-@bot.event
-async def on_ready():
-    print(f"NAYOA 2.0 online as {bot.user}")
-
-
-# PING
 @bot.command()
 async def ping(ctx):
     await ctx.send(
-        f"🏓 Pong! {round(bot.latency * 1000)}ms 🥀"
+        f"🏓 Pong! `{round(bot.latency * 1000)}ms`"
     )
 
 
-# HELLO
 @bot.command()
 async def hello(ctx):
-    await ctx.send(f"Hello {ctx.author.mention}! 🥀")
+    await ctx.send(f"Hello {ctx.author.mention}! 👋")
 
 
-# HELP
 @bot.command()
-async def help(ctx):
+async def serverinfo(ctx):
+    guild = ctx.guild
+
+    if guild is None:
+        return await ctx.send("Use this command inside a server.")
+
     embed = discord.Embed(
-        title="🥀 NAYOA 2.0",
-        description="Your Ultimate Discord Companion.",
+        title=f"📊 {guild.name}",
         color=discord.Color.blurple()
     )
 
     embed.add_field(
-        name="⚙️ General",
-        value="`!ping` - Check latency\n"
-              "`!hello` - Say hello",
-        inline=False
+        name="Members",
+        value=str(guild.member_count)
     )
 
     embed.add_field(
-        name="🎫 Tickets",
-        value="`$create` - Create ticket\n"
-              "`$claim` - Claim ticket\n"
-              "`$close` - Close ticket",
-        inline=False
+        name="Server ID",
+        value=str(guild.id)
     )
 
     embed.add_field(
-        name="🛡️ Moderation",
-        value="`$kick @user` - Kick member\n"
-              "`$ban @user` - Ban member\n"
-              "`$unban USER_ID` - Unban member\n"
-              "`$timeout @user minutes` - Timeout\n"
-              "`$untimeout @user` - Remove timeout\n"
-              "`$warn @user reason` - Warn member\n"
-              "`$warnings @user` - View warnings\n"
-              "`$clear number` - Clear messages\n"
-              "`$lock` - Lock channel\n"
-              "`$unlock` - Unlock channel",
-        inline=False
+        name="Owner",
+        value=f"<@{guild.owner_id}>"
     )
 
-    embed.add_field(
-        name="🥀 Vouch System",
-        value="`$vouch @user reason` - Give a vouch\n"
-              "`$vouches @user` - View vouches",
-        inline=False
-    )
-
-    embed.add_field(
-        name="👑 Owner",
-        value="`!dm @user message` - Send an embed DM",
-        inline=False
-    )
-
-    embed.set_footer(text="Developer: @scripwr159")
+    if guild.icon:
+        embed.set_thumbnail(url=guild.icon.url)
 
     await ctx.send(embed=embed)
 
 
-# OWNER DM COMMAND
 @bot.command()
-@commands.cooldown(1, 10, commands.BucketType.user)
-async def dm(ctx, member: discord.Member, *, message: str):
+async def help(ctx):
     embed = discord.Embed(
-        title="📩 Message from NAYOA 2.0",
-        description=message,
+        title="NAYOA 2.0 Commands",
+        description=(
+            "**General**\n"
+            "`$ping` `$hello` `$serverinfo` `$help`\n\n"
+            "**Tickets**\n"
+            "`$create` `$claim` `$close`\n\n"
+            "**Moderation**\n"
+            "`$kick` `$ban` `$unban` `$timeout` "
+            "`$untimeout` `$warn` `$warnings` "
+            "`$clear` `$lock` `$unlock`\n\n"
+            "**Fun**\n"
+            "`$8ball` `$coinflip` `$dice` `$choose` "
+            "`$ship` `$rate` `$joke` `$fact` `$rps` "
+            "`$reverse` `$mock` `$hug` `$highfive` "
+            "`$hack` `$compliment` `$fortune` `$meme`\n\n"
+            "**Other**\n"
+            "`$vouch` `$vouches` `$roast`\n\n"
+            "**Owner**\n"
+            "`$addowner` `$removeowner` `$coowners`"
+        ),
         color=discord.Color.blurple()
     )
 
-    embed.set_footer(text="NAYOA 2.0 • Official Message")
-
-    try:
-        await member.send(embed=embed)
-        await ctx.send(f"✅ Embed DM sent to {member.display_name}!")
-    except discord.Forbidden:
-        await ctx.send("❌ This member cannot receive DMs.")
-    except discord.HTTPException:
-        await ctx.send("❌ Message could not be delivered.")
+    await ctx.send(embed=embed)
 
 
-# COMMAND ERROR HANDLER
+# ==============================
+# OWNER COMMAND CHECK
+# ==============================
+
+@bot.check
+async def global_owner_check(ctx):
+
+    if ctx.command is None:
+        return True
+
+    public_commands = {
+        "ping", "hello", "serverinfo", "help",
+        "create", "claim", "close",
+        "kick", "ban", "unban", "timeout",
+        "untimeout", "warn", "warnings",
+        "clear", "lock", "unlock",
+        "vouch", "vouches",
+        "8ball", "coinflip", "dice", "choose",
+        "ship", "rate", "joke", "fact", "rps",
+        "reverse", "mock", "hug", "highfive",
+        "hack", "compliment", "fortune", "meme",
+        "roast"
+    }
+
+    command_name = ctx.command.name
+
+    if command_name in public_commands:
+        return True
+
+    if command_name in ("addowner", "removeowner"):
+        return ctx.author.id == OWNER_ID
+
+    owner_ids = getattr(bot, "owner_ids", {OWNER_ID})
+    return ctx.author.id in owner_ids
+
+
+# ==============================
+# EVENTS
+# ==============================
+
+@bot.event
+async def on_ready():
+    print("==============================")
+    print(f"{bot.user} is ONLINE!")
+    print(f"Bot ID: {bot.user.id}")
+    print("==============================")
+
+    await bot.change_presence(
+        activity=discord.Game(name="NAYOA 2.0 | $help")
+    )
+
+
 @bot.event
 async def on_command_error(ctx, error):
-    if isinstance(error, commands.CheckFailure):
-        await ctx.send("🔒 Owner only! You cannot use this command.")
 
-    elif isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send("❌ Missing argument. Check `!help`.")
-
-    elif isinstance(error, commands.MemberNotFound):
-        await ctx.send("❌ Member not found.")
-
-    elif isinstance(error, commands.CommandOnCooldown):
-        await ctx.send(
-            f"⏳ Try again in {error.retry_after:.1f} seconds."
-        )
-
-    elif isinstance(error, commands.CommandNotFound):
+    if isinstance(error, commands.CommandNotFound):
         return
 
-    else:
-        print(f"Command error: {error}")
-        await ctx.send("❌ Something went wrong.")
+    if isinstance(error, commands.MissingRequiredArgument):
+        return await ctx.send(
+            "❌ Missing command argument. Check `$help`."
+        )
+
+    if isinstance(error, commands.MemberNotFound):
+        return await ctx.send(
+            "❌ Member not found."
+        )
+
+    if isinstance(error, commands.CheckFailure):
+        return await ctx.send(
+            "🔒 You don't have permission to use this command."
+        )
+
+    if isinstance(error, commands.MissingPermissions):
+        return await ctx.send(
+            "🔒 You don't have the required server permissions."
+        )
+
+    print(f"Command error: {error}")
+
+    await ctx.send(
+        "❌ Something went wrong while running that command."
+    )
 
 
-bot.run(os.environ["DISCORD_TOKEN"])
+# ==============================
+# START BOT
+# ==============================
+
+token = os.getenv("DISCORD_TOKEN")
+
+if not token:
+    raise RuntimeError(
+        "DISCORD_TOKEN environment variable is missing!"
+    )
+
+bot.run(token)
+
 
 
