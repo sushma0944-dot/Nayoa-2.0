@@ -5,7 +5,6 @@ import os
 
 OWNER_ID = 1504060916575113307
 
-
 intents = discord.Intents.default()
 intents.message_content = True
 
@@ -15,6 +14,7 @@ class NayoaBot(commands.Bot):
         await self.load_extension("tickets")
         await self.load_extension("moderation")
         await self.load_extension("owner_request")
+        await self.load_extension("vouch")
 
 
 bot = NayoaBot(
@@ -24,13 +24,15 @@ bot = NayoaBot(
 )
 
 
-# OWNER ONLY CHECK
+# OWNER-ONLY CHECK, EXCEPT VOUCH COMMANDS
 @bot.check
 async def global_owner_check(ctx):
+    if ctx.command and ctx.command.name in ("vouch", "vouches"):
+        return True
+
     return ctx.author.id == OWNER_ID
 
 
-# BOT ONLINE
 @bot.event
 async def on_ready():
     print(f"NAYOA 2.0 online as {bot.user}")
@@ -47,9 +49,7 @@ async def ping(ctx):
 # HELLO
 @bot.command()
 async def hello(ctx):
-    await ctx.send(
-        f"Hello {ctx.author.mention}! 🥀"
-    )
+    await ctx.send(f"Hello {ctx.author.mention}! 🥀")
 
 
 # HELP
@@ -57,7 +57,7 @@ async def hello(ctx):
 async def help(ctx):
     embed = discord.Embed(
         title="🥀 NAYOA 2.0",
-        description="Owner-only bot control panel.",
+        description="Your Ultimate Discord Companion.",
         color=discord.Color.blurple()
     )
 
@@ -91,7 +91,20 @@ async def help(ctx):
         inline=False
     )
 
-    embed.set_footer(text="NAYOA 2.0 • Owner Only")
+    embed.add_field(
+        name="🥀 Vouch System",
+        value="`$vouch @user reason` - Give a vouch\n"
+              "`$vouches @user` - View vouches",
+        inline=False
+    )
+
+    embed.add_field(
+        name="👑 Owner",
+        value="`!dm @user message` - Send an embed DM",
+        inline=False
+    )
+
+    embed.set_footer(text="Developer: @scripwr159")
 
     await ctx.send(embed=embed)
 
@@ -100,7 +113,6 @@ async def help(ctx):
 @bot.command()
 @commands.cooldown(1, 10, commands.BucketType.user)
 async def dm(ctx, member: discord.Member, *, message: str):
-
     embed = discord.Embed(
         title="📩 Message from NAYOA 2.0",
         description=message,
@@ -111,39 +123,24 @@ async def dm(ctx, member: discord.Member, *, message: str):
 
     try:
         await member.send(embed=embed)
-        await ctx.send(
-            f"✅ Embed DM sent to {member.display_name}!"
-        )
-
+        await ctx.send(f"✅ Embed DM sent to {member.display_name}!")
     except discord.Forbidden:
-        await ctx.send(
-            "❌ This member cannot receive DMs."
-        )
-
+        await ctx.send("❌ This member cannot receive DMs.")
     except discord.HTTPException:
-        await ctx.send(
-            "❌ Message could not be delivered."
-        )
+        await ctx.send("❌ Message could not be delivered.")
 
 
 # COMMAND ERROR HANDLER
 @bot.event
 async def on_command_error(ctx, error):
-
     if isinstance(error, commands.CheckFailure):
-        await ctx.send(
-            "🔒 Owner only! You cannot use NAYOA commands."
-        )
+        await ctx.send("🔒 Owner only! You cannot use this command.")
 
     elif isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(
-            "❌ Missing argument. Check `!help`."
-        )
+        await ctx.send("❌ Missing argument. Check `!help`.")
 
     elif isinstance(error, commands.MemberNotFound):
-        await ctx.send(
-            "❌ Member not found."
-        )
+        await ctx.send("❌ Member not found.")
 
     elif isinstance(error, commands.CommandOnCooldown):
         await ctx.send(
@@ -155,11 +152,9 @@ async def on_command_error(ctx, error):
 
     else:
         print(f"Command error: {error}")
-        await ctx.send(
-            "❌ Something went wrong."
-        )
+        await ctx.send("❌ Something went wrong.")
 
 
-# START BOT
 bot.run(os.environ["DISCORD_TOKEN"])
+
 
