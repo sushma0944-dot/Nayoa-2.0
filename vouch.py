@@ -4,86 +4,123 @@ from discord.ext import commands
 import json
 import os
 
-DATA_FILE = "vouches.json"
+VOUCH_FILE = "vouches.json"
 
 
 class Vouch(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.vouches = self.load_data()
 
-    def load_data(self):
-        if os.path.exists(DATA_FILE):
-            try:
-                with open(DATA_FILE, "r") as f:
-                    return json.load(f)
-            except (json.JSONDecodeError, OSError):
-                pass
-        return {}
+    def load_vouches(self):
+        if not os.path.exists(VOUCH_FILE):
+            return {}
+        try:
+            with open(VOUCH_FILE, "r") as f:
+                return json.load(f)
+        except (json.JSONDecodeError, OSError):
+            return {}
 
-    def save_data(self):
-        with open(DATA_FILE, "w") as f:
-            json.dump(self.vouches, f, indent=4)
+    def save_vouches(self, data):
+        with open(VOUCH_FILE, "w") as f:
+            json.dump(data, f, indent=4)
 
-    @commands.command()
+    @commands.command(name="vouchleaderboard", aliases=["vouchlb"])
+    async def vouchleaderboard(self, ctx):
+        data = self.load_vouches()
+        counts = {}
+
+        for key, records in data.items():
+            guild_id, member_id = key.split("-", 1)
+
+            if int(guild_id) != ctx.guild.id:
+                continue
+
+            counts[int(member_id)] = len(records)
+
+        if not counts:
+            return await ctx.send("🏆 No vouches recorded yet!")
+
+        sorted_users = sorted(
+            counts.items(),
+            key=lambda item: item[1],
+            reverse=True
+        )[:10]
+
+        embed = discord.Embed(
+            title="🏆 NAYOA Vouch Leaderboard",
+            description="Top 10 most vouched members!",
+            color=discord.Color.gold()
+        )
+
+        medals = ["🥇", "🥈", "🥉"]
+
+        for position, (user_id, total) in enumerate(sorted_users):
+            member = ctx.guild.get_member(user_id)
+            name = member.display_name if member else f"User {user_id}"
+
+            medal = medals[position] if position < 3 else f"`#{position + 1}`"
+
+            embed.add_field(
+                name=f"{medal} {name}",
+                value=f"**{total} vouches**",
+                inline=False
+            )
+
+        embed.set_footer(text="NAYOA 2.0 • Vouch Rankings")
+
+        await ctx.send(embed=embed)
+
+    @commands.command(name="vouch")
     async def vouch(self, ctx, member: discord.Member, *, reason: str):
-        if member.bot:
-            return await ctx.send("❌ You cannot vouch for bots.")
+        if member.bot or member.id == ctx.author.id:
+            return await ctx.send("❌ Invalid vouch.", delete_after=15)
 
-        if member.id == ctx.author.id:
-            return await ctx.send("❌ You cannot vouch for yourself.")
-
+        data = self.load_vouches()
         key = f"{ctx.guild.id}-{member.id}"
 
-        if key not in self.vouches:
-            self.vouches[key] = []
+        if key not in data:
+            data[key] = []
 
-        if any(v["user_id"] == ctx.author.id for v in self.vouches[key]):
-            return await ctx.send("❌ You have already vouched for this member.")
+        if any(
+            record["user_id"] == ctx.author.id
+            for record in data[key]
+        ):
+            return await ctx.send(
+                "❌ You have already vouched for this member.",
+                delete_after=15
+            )
 
-        self.vouches[key].append({
+        data[key].append({
             "user_id": ctx.author.id,
             "username": str(ctx.author),
             "reason": reason[:500]
         })
 
-        self.save_data()
+        self.save_vouches(data)
 
-        embed = discord.Embed(
-            title="🥀 New Vouch!",
-            description=f"{ctx.author.mention} vouched for {member.mention}!",
-            color=discord.Color.blurple()
+        await ctx.send(
+            f"✅ {member.mention} received a new vouch!",
+            delete_after=15
         )
 
-        embed.add_field(name="Reason", value=reason[:500])
-        embed.add_field(name="Total Vouches", value=str(len(self.vouches[key])))
-        embed.set_footer(text="NAYOA 2.0 Vouch System")
-
-        await ctx.send(embed=embed, delete_after=15)
-
-    @commands.command()
+    @commands.command(name="vouches")
     async def vouches(self, ctx, member: discord.Member):
+        data = self.load_vouches()
         key = f"{ctx.guild.id}-{member.id}"
-        records = self.vouches.get(key, [])
+        records = data.get(key, [])
 
         embed = discord.Embed(
-            title=f"🥀 Vouches for {member}",
-            description=f"Total Vouches: **{len(records)}**",
+            title=f"⭐ Vouches for {member.display_name}",
+            description=f"Total vouches: **{len(records)}**",
             color=discord.Color.blurple()
         )
 
-        if not records:
+        for record in records[-10:]:
             embed.add_field(
-                name="No Vouches",
-                value="This member has no vouches yet."
+                name=record["username"],
+                value=record["reason"],
+                inline=False
             )
-        else:
-            for record in records[-10:]:
-                embed.add_field(
-                    name=f"Vouched by {record['username']}",
-                    value=record["reason"],
-                    inline=False
-                )
 
         await ctx.send(embed=embed, delete_after=15)
 
