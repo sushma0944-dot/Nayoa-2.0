@@ -28,7 +28,8 @@ EXTENSIONS = [
     "owner_request",
     "vouch",
     "dm",
-    "afk"
+    "afk",
+    "website_api
     
 ]
 
