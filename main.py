@@ -28,7 +28,7 @@ EXTENSIONS = [
     "owner_request",
     "vouch",
     "dm"
-    "spam"
+    "dmspam"
 ]
 
 
