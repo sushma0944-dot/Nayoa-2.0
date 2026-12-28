@@ -27,7 +27,7 @@ EXTENSIONS = [
     "moderation",
     "owner_request",
     "vouch",
-    "dm"
+    "dm",
     "afk"
 ]
 
