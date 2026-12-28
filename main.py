@@ -10,24 +10,7 @@ intents.message_content = True
 
 
 class NayoaBot(commands.Bot):
-    async def setup_hook(self):
-        extensions = [
-            "tickets",
-            "moderation",
-            "owner_request",
-            "vouch",
-            "coowners",
-            "fun",
-            "roast"
-        ]
-
-        for extension in extensions:
-            try:
-                await self.load_extension(extension)
-                print(f"Loaded: {extension}")
-            except Exception as e:
-                print(f"ERROR loading {extension}: {e}")
-
+    pass
     
 
 
