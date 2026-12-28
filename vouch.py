@@ -59,7 +59,7 @@ class Vouch(commands.Cog):
         embed.add_field(name="Total Vouches", value=str(len(self.vouches[key])))
         embed.set_footer(text="NAYOA 2.0 Vouch System")
 
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, delete_after=15)
 
     @commands.command()
     async def vouches(self, ctx, member: discord.Member):
